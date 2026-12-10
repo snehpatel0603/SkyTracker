@@ -15,6 +15,8 @@ Install Node.js 22 or newer and start a separate local MongoDB instance for deve
 
 Run `npm run build` in `client/` to compile the full frontend. The full app requires a running backend.
 
+Local development captures outgoing mail in memory when SMTP credentials are absent. Configure SMTP explicitly if you need actual delivery. The seeded demo accounts are intended for disposable local databases.
+
 ## Repository layout
 
 - `client/` — Vue interface, flight search, booking pages, and reporting views

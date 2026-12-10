@@ -43,6 +43,9 @@ app.get('/api/health', (req, res) => {
 app.use(errorHandler);
 
 const start = async () => {
+  if (config.nodeEnv === 'production' && (!process.env.JWT_SECRET?.trim() || !process.env.MONGODB_URI?.trim())) {
+    throw new Error('Set JWT_SECRET and MONGODB_URI before starting in production');
+  }
   await connectDB();
   await initTransporter();
   startPriceChecker();
@@ -51,4 +54,7 @@ const start = async () => {
   });
 };
 
-start();
+start().catch((error) => {
+  console.error(`SkyTracker could not start: ${error.message}`);
+  process.exit(1);
+});
