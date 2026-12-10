@@ -15,19 +15,10 @@ const initTransporter = async () => {
         pass: config.smtpPass,
       },
     });
+  } else if (config.nodeEnv === 'production') {
+    throw new Error('Set SMTP_USER and SMTP_PASS to enable email in production');
   } else {
-    // Use Ethereal test account for development
-    const testAccount = await nodemailer.createTestAccount();
-    transporter = nodemailer.createTransport({
-      host: 'smtp.ethereal.email',
-      port: 587,
-      secure: false,
-      auth: {
-        user: testAccount.user,
-        pass: testAccount.pass,
-      },
-    });
-    console.log('Email: Using Ethereal test account -', testAccount.user);
+    transporter = nodemailer.createTransport({ jsonTransport: true });
   }
 };
 

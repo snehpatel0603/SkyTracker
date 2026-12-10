@@ -73,12 +73,12 @@ const flightNumberFor = (airline, dayIndex, sequence) => {
   return `${prefix}${String(100 + dayIndex * 3 + sequence).slice(-3)}`;
 };
 
-const generateFlightForDay = (origin, destination, dayIndex, sequence) => {
+const generateFlightForDay = (origin, destination, scheduleStart, dayIndex, sequence) => {
   const airline = randomEl(airlines);
   const distanceKm = distanceBetweenAirports(origin, destination);
   const durationMinutes = Math.max(80, Math.round(distanceKm / 13.5) + randomInt(25, 85));
   const aircraftCode = pickAircraftCode(durationMinutes);
-  const departure = new Date('2026-04-02T00:00:00.000Z');
+  const departure = new Date(scheduleStart);
 
   departure.setUTCDate(departure.getUTCDate() + dayIndex);
   departure.setUTCHours(randomEl([6, 8, 10, 12, 14, 16, 18, 21]), randomEl([0, 15, 30, 45]), 0, 0);
@@ -147,7 +147,7 @@ const generateFlightForDate = (origin, destination, departureDate, dayIndex, seq
   };
 };
 
-const generateMonthlyShowcaseFlights = () => {
+const generateMonthlyShowcaseFlights = (scheduleStart) => {
   const showcaseRoutes = [
     ['JFK', 'LAX'],
     ['YYZ', 'LHR'],
@@ -166,13 +166,21 @@ const generateMonthlyShowcaseFlights = () => {
   return showcaseRoutes.map(([originCode, destinationCode], index) => {
     const origin = airportByCode[originCode];
     const destination = airportByCode[destinationCode];
-    const departure = new Date(Date.UTC(2026, index, 8 + (index % 3), 15 + (index % 4), 0, 0));
+    const departure = new Date(Date.UTC(
+      scheduleStart.getUTCFullYear(),
+      scheduleStart.getUTCMonth() + index + 1,
+      8 + (index % 3),
+      15 + (index % 4)
+    ));
     return generateFlightForDate(origin, destination, departure, 120 + index, 900 + index);
   });
 };
 
 const generateFlights = () => {
-  const flights = generateMonthlyShowcaseFlights();
+  const scheduleStart = new Date();
+  scheduleStart.setUTCHours(0, 0, 0, 0);
+  scheduleStart.setUTCDate(scheduleStart.getUTCDate() + 1);
+  const flights = generateMonthlyShowcaseFlights(scheduleStart);
   const daysToGenerate = 92;
 
   for (let dayIndex = 0; dayIndex < daysToGenerate; dayIndex += 1) {
@@ -192,7 +200,7 @@ const generateFlights = () => {
       }
 
       usedRouteKeys.add(`${origin.code}-${destination.code}`);
-      flights.push(generateFlightForDay(origin, destination, dayIndex, sequence + 1));
+      flights.push(generateFlightForDay(origin, destination, scheduleStart, dayIndex, sequence + 1));
     }
   }
 
@@ -287,6 +295,9 @@ const seedSampleBookings = async (flights, users) => {
 
 const seed = async () => {
   try {
+    if (config.nodeEnv === 'production') {
+      throw new Error('Sample data can only be installed in a development database');
+    }
     await mongoose.connect(config.mongoURI);
     console.log('Connected to MongoDB');
 
