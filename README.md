@@ -17,6 +17,12 @@ Run `npm run build` in `client/` to compile the full frontend. The full app requ
 
 Local development captures outgoing mail in memory when SMTP credentials are absent. Configure SMTP explicitly if you need actual delivery. The seeded demo accounts are intended for disposable local databases.
 
+## Portfolio demo
+
+Run `npm run build:demo` in `client/` and serve the resulting `dist-demo/` directory at `/SkyTracker/`. The demo uses fictional schedules and fares in the browser. It includes flight search and comparison and needs no API or database. Its navigation works on a static host without route rewrites.
+
+Run the regular `npm run build` for the full client.
+
 ## Repository layout
 
 - `client/` — Vue interface, flight search, booking pages, and reporting views
