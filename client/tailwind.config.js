@@ -2,6 +2,7 @@
 export default {
   content: [
     './index.html',
+    './demo/**/*.{html,vue}',
     './src/**/*.{vue,js,ts,jsx,tsx}',
   ],
   theme: {

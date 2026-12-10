@@ -3,11 +3,14 @@
     <section class="relative overflow-hidden text-white">
       <div class="absolute inset-0 bg-[radial-gradient(circle_at_top_left,_rgba(14,116,144,0.12),_transparent_28%),radial-gradient(circle_at_82%_12%,_rgba(180,83,9,0.16),_transparent_24%),linear-gradient(180deg,_#082032_0%,_#11324a_100%)]" />
       <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
-        <div class="relative rounded-[2rem] border border-white/10 bg-white/8 p-5 backdrop-blur xl:p-6">
+        <div
+          class="relative rounded-[2rem] border border-white/10 bg-white/8 p-5 backdrop-blur xl:p-6"
+          :class="{ '[&_label]:text-slate-200': demo }"
+        >
           <div class="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
             <div>
               <p class="text-xs font-semibold uppercase tracking-[0.24em] text-sky-200">Search results</p>
-              <h1 class="mt-2 font-serif text-4xl leading-tight text-white">Refine the route and compare real flights.</h1>
+              <h1 class="mt-2 font-serif text-4xl leading-tight text-white">{{ demo ? 'Compare sample flights.' : 'Refine the route and compare real flights.' }}</h1>
               <p class="mt-2 max-w-2xl text-sm text-slate-300">{{ searchSummary }}</p>
             </div>
             <button
@@ -32,7 +35,8 @@
                   :key="airport.code"
                   type="button"
                   class="block w-full border-b border-slate-100 px-4 py-3 text-left last:border-b-0 hover:bg-sky-50"
-                  @mousedown.prevent="selectFromAirport(airport)"
+                  @mousedown.prevent
+                  @click="selectFromAirport(airport)"
                 >
                   <span class="block text-sm font-semibold">{{ airport.city }} ({{ airport.code }})</span>
                   <span class="block text-xs text-slate-500">{{ airport.country }}</span>
@@ -41,6 +45,7 @@
             </div>
             <button
               type="button"
+              aria-label="Swap origin and destination"
               class="mt-7 inline-flex h-12 w-12 items-center justify-center rounded-2xl border border-white/10 bg-white/10 text-white transition hover:border-sky-300 hover:bg-white/15"
               @click="swapAirports"
             >
@@ -60,7 +65,8 @@
                   :key="airport.code"
                   type="button"
                   class="block w-full border-b border-slate-100 px-4 py-3 text-left last:border-b-0 hover:bg-sky-50"
-                  @mousedown.prevent="selectToAirport(airport)"
+                  @mousedown.prevent
+                  @click="selectToAirport(airport)"
                 >
                   <span class="block text-sm font-semibold">{{ airport.city }} ({{ airport.code }})</span>
                   <span class="block text-xs text-slate-500">{{ airport.country }}</span>
@@ -106,7 +112,9 @@
       <div class="mb-5 flex flex-col gap-4 rounded-[1.75rem] border border-white/70 bg-white/86 p-5 shadow-sm backdrop-blur md:flex-row md:items-center md:justify-between">
         <div>
           <p class="text-xs font-semibold uppercase tracking-[0.24em] text-sky-700">Matched flights</p>
-          <h2 class="mt-2 text-2xl font-semibold text-slate-950">{{ filteredFlights.length }} flights found</h2>
+          <h2 class="mt-2 text-2xl font-semibold text-slate-950" aria-live="polite">
+            {{ filteredFlights.length }} {{ filteredFlights.length === 1 ? 'flight' : 'flights' }} found
+          </h2>
           <p class="mt-1 text-sm text-slate-500">{{ searchSummary }}</p>
         </div>
         <div class="flex flex-wrap gap-2">
@@ -209,6 +217,7 @@
                       <p class="text-sm text-sky-200">{{ perTravelerPrice(flight) }} each</p>
                     </div>
                     <button
+                      v-if="!demo"
                       type="button"
                       class="mt-5 inline-flex w-full items-center justify-center rounded-2xl bg-sky-400 px-4 py-3 text-sm font-semibold text-slate-950 transition hover:bg-sky-300"
                       @click="router.push(`/flights/${flight._id}`)"
@@ -257,8 +266,9 @@ import { airportDisplay, cabinDescriptions, cabinLabels, classMultipliers, class
 const route = useRoute()
 const router = useRouter()
 const flightsStore = useFlightsStore()
+const props = defineProps({ demo: Boolean })
 
-const tripType = ref('round-trip')
+const tripType = ref(props.demo ? 'one-way' : 'round-trip')
 const fromAirportQuery = ref('')
 const toAirportQuery = ref('')
 const departureDate = ref('')
@@ -305,7 +315,7 @@ const searchSummary = computed(() => {
   const fromLabel = resolvedFromAirport.value ? airportDisplay(resolvedFromAirport.value) : fromAirportQuery.value || 'Anywhere'
   const toLabel = resolvedToAirport.value ? airportDisplay(resolvedToAirport.value) : toAirportQuery.value || 'Anywhere'
   const dateLabel = departureDate.value
-    ? new Date(departureDate.value).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })
+    ? new Date(departureDate.value).toLocaleDateString('en-US', { month: 'short', day: 'numeric', timeZone: 'UTC' })
     : 'flexible dates'
 
   return `${fromLabel} to ${toLabel} for ${travelers.value} traveler${Number(travelers.value) > 1 ? 's' : ''}, ${cabinLabels[selectedClass.value]}, ${dateLabel}.`
@@ -379,7 +389,7 @@ const cabinPrice = (flight) => formatCurrency(effectiveFlightPrice(flight))
 const perTravelerPrice = (flight) => formatCurrency(flight.price * classMultipliers[selectedClass.value])
 
 const syncFromQuery = () => {
-  tripType.value = String(route.query.tripType || 'round-trip')
+  tripType.value = String(route.query.tripType || (props.demo ? 'one-way' : 'round-trip'))
   fromAirportQuery.value = String(route.query.from || '')
   toAirportQuery.value = String(route.query.to || '')
   departureDate.value = String(route.query.departureDate || '')
@@ -404,7 +414,7 @@ const applySearch = () => {
 }
 
 const resetFilters = () => {
-  tripType.value = 'round-trip'
+  tripType.value = props.demo ? 'one-way' : 'round-trip'
   fromAirportQuery.value = ''
   toAirportQuery.value = ''
   departureDate.value = ''

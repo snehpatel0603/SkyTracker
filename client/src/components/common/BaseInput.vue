@@ -13,6 +13,7 @@
         :value="modelValue"
         :placeholder="placeholder"
         :disabled="disabled"
+        :aria-label="label || undefined"
         @input="$emit('update:modelValue', $event.target.value)"
         :class="[
           'block w-full rounded-lg border bg-white px-3 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 transition-colors duration-200 focus:outline-none focus:ring-2 focus:ring-offset-0 disabled:bg-slate-50 disabled:text-slate-500 disabled:cursor-not-allowed',

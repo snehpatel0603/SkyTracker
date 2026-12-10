@@ -11,13 +11,14 @@
             SkyTracker Flights
           </div>
           <h1 class="mt-7 max-w-5xl font-serif text-5xl leading-[0.98] tracking-tight text-slate-950 sm:text-6xl lg:text-[4.6rem]">
-            A calmer, better-looking way to start booking a trip.
+            {{ demo ? 'Find and compare flights on sample routes.' : 'A calmer, better-looking way to start booking a trip.' }}
           </h1>
           <p class="mt-6 max-w-2xl text-lg leading-8 text-slate-700">
-            Search airports, date, travelers, and cabin here first. Then move into a dedicated flight-results page that is made for comparing real routes, picking seats, and finishing the booking without clutter.
+            <template v-if="demo">Try the search and fare comparison with fictional schedules between Toronto, Vancouver, Montréal, and Ottawa.</template>
+            <template v-else>Search airports, date, travelers, and cabin here first. Then move into a dedicated flight-results page that is made for comparing real routes, picking seats, and finishing the booking without clutter.</template>
           </p>
 
-          <div class="mt-10 grid gap-4 md:grid-cols-3">
+          <div v-if="!demo" class="mt-10 grid gap-4 md:grid-cols-3">
             <article class="rounded-[1.8rem] border border-white/70 bg-white/72 p-5 shadow-[0_18px_50px_rgba(15,23,42,0.08)] backdrop-blur">
               <p class="text-[11px] font-semibold uppercase tracking-[0.24em] text-sky-800">Search Flow</p>
               <p class="mt-3 text-xl font-semibold text-slate-950">Airport-first</p>
@@ -42,7 +43,7 @@
               <p class="text-[11px] font-semibold uppercase tracking-[0.24em] text-sky-800">Trip Search</p>
               <h2 class="mt-2 text-3xl font-semibold text-slate-950">Build your route</h2>
             </div>
-            <div class="inline-flex rounded-full bg-slate-100 p-1 text-sm font-medium shadow-inner">
+            <div v-if="!demo" class="inline-flex rounded-full bg-slate-100 p-1 text-sm font-medium shadow-inner">
               <button
                 v-for="option in tripTypeOptions"
                 :key="option.value"
@@ -69,7 +70,8 @@
                   :key="airport.code"
                   type="button"
                   class="block w-full border-b border-slate-100 px-4 py-3 text-left last:border-b-0 transition hover:bg-sky-50"
-                  @mousedown.prevent="selectFromAirport(airport)"
+                  @mousedown.prevent
+                  @click="selectFromAirport(airport)"
                 >
                   <span class="block text-sm font-semibold text-slate-950">{{ airport.city }} ({{ airport.code }})</span>
                   <span class="block text-xs text-slate-500">{{ airport.country }}</span>
@@ -79,6 +81,7 @@
 
             <button
               type="button"
+              aria-label="Swap origin and destination"
               class="mt-7 inline-flex h-12 w-12 items-center justify-center rounded-2xl border border-slate-200 bg-slate-50 text-slate-600 transition hover:border-sky-300 hover:bg-sky-50 hover:text-sky-700"
               @click="swapAirports"
             >
@@ -99,7 +102,8 @@
                   :key="airport.code"
                   type="button"
                   class="block w-full border-b border-slate-100 px-4 py-3 text-left last:border-b-0 transition hover:bg-sky-50"
-                  @mousedown.prevent="selectToAirport(airport)"
+                  @mousedown.prevent
+                  @click="selectToAirport(airport)"
                 >
                   <span class="block text-sm font-semibold text-slate-950">{{ airport.city }} ({{ airport.code }})</span>
                   <span class="block text-xs text-slate-500">{{ airport.country }}</span>
@@ -171,7 +175,7 @@
             </div>
           </div>
 
-          <div class="mt-5 grid gap-4 sm:grid-cols-2">
+          <div v-if="!demo" class="mt-5 grid gap-4 sm:grid-cols-2">
             <article class="rounded-[1.55rem] border border-slate-200 bg-slate-50 p-5">
               <p class="text-[11px] font-semibold uppercase tracking-[0.24em] text-sky-800">How it flows</p>
               <div class="mt-4 space-y-3">
@@ -213,8 +217,9 @@ import BaseSelect from '@/components/common/BaseSelect.vue'
 import { airportDisplay, classOptions, travelerOptions, tripTypeOptions, cabinLabels, findAirportMatches, resolveAirport } from '@/utils/flightSearch'
 
 const router = useRouter()
+const props = defineProps({ demo: Boolean })
 
-const tripType = ref('round-trip')
+const tripType = ref(props.demo ? 'one-way' : 'round-trip')
 const fromAirportQuery = ref('')
 const toAirportQuery = ref('')
 const departureDate = ref('')
@@ -251,7 +256,7 @@ const searchSummary = computed(() => {
   const fromLabel = resolvedFromAirport.value ? airportDisplay(resolvedFromAirport.value) : fromAirportQuery.value || 'Anywhere'
   const toLabel = resolvedToAirport.value ? airportDisplay(resolvedToAirport.value) : toAirportQuery.value || 'Anywhere'
   const dateLabel = departureDate.value
-    ? new Date(departureDate.value).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })
+    ? new Date(departureDate.value).toLocaleDateString('en-US', { month: 'short', day: 'numeric', timeZone: 'UTC' })
     : 'flexible dates'
 
   return `${fromLabel} to ${toLabel} for ${travelers.value} traveler${Number(travelers.value) > 1 ? 's' : ''}, ${cabinLabels[selectedClass.value]}, ${dateLabel}.`
@@ -263,7 +268,7 @@ const hasSearchSelections = computed(() =>
 
 const formatDepartureChip = computed(() =>
   departureDate.value
-    ? new Date(departureDate.value).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })
+    ? new Date(departureDate.value).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric', timeZone: 'UTC' })
     : ''
 )
 
@@ -275,7 +280,7 @@ const swapAirports = () => {
 }
 
 const resetForm = () => {
-  tripType.value = 'round-trip'
+  tripType.value = props.demo ? 'one-way' : 'round-trip'
   fromAirportQuery.value = ''
   toAirportQuery.value = ''
   departureDate.value = ''

@@ -5,6 +5,7 @@
     </label>
     <select
       :value="modelValue"
+      :aria-label="label || undefined"
       @change="$emit('update:modelValue', $event.target.value)"
       :class="[
         'block w-full rounded-lg border bg-white px-3 py-2.5 text-sm text-slate-900 transition-colors duration-200 focus:outline-none focus:ring-2 focus:ring-offset-0 appearance-none bg-no-repeat bg-right pr-10',
