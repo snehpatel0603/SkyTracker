@@ -19,9 +19,15 @@ Local development captures outgoing mail in memory when SMTP credentials are abs
 
 ## Portfolio demo
 
-Run `npm run build:demo` in `client/` and serve the resulting `dist-demo/` directory at `/SkyTracker/`. The demo uses fictional schedules and fares in the browser. It includes flight search and comparison and needs no API or database. Its navigation works on a static host without route rewrites.
+The [portfolio demo](https://sneh-patel.com/SkyTracker/) runs from static files. Its fictional schedules, demo profiles, and sample bookings stay in the current browser.
 
-Run the regular `npm run build` for the full client.
+1. Open the Toronto–Vancouver sample search and choose a fare.
+2. Select the sample passenger or create a fictional passenger profile. Confirm the simulated booking and see its reference under **My bookings**.
+3. Sign out and select the sample manager to review bookings and fares from this browser.
+
+![SkyTracker manager dashboard with sample reservations, seat totals, and simulated sales](docs/manager-demo.png)
+
+Run `npm run test:demo` in `client/` to check role behavior, booking ownership, and local persistence. Run `npm run build:demo` and serve the resulting `dist-demo/` as `/SkyTracker/`. The regular `npm run build` compiles the full client.
 
 ## Repository layout
 

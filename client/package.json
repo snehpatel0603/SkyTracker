@@ -7,6 +7,7 @@
     "dev": "vite",
     "build": "vite build",
     "build:demo": "vite build --mode demo",
+    "test:demo": "node --test demo/store.test.js",
     "preview": "vite preview"
   },
   "dependencies": {
