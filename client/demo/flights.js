@@ -1,5 +1,6 @@
 import { defineStore } from 'pinia'
 import { ref } from 'vue'
+import { useDemoStore } from './store.js'
 
 const airports = {
   YYZ: { code: 'YYZ', city: 'Toronto' },
@@ -56,10 +57,31 @@ function matchesAirport(code, query, airport) {
   return normalize(`${airport.city} ${airport.code}`).includes(normalize(query))
 }
 
-function createFlight(schedule, date) {
+function localDate(date) {
+  const month = String(date.getMonth() + 1).padStart(2, '0')
+  const day = String(date.getDate()).padStart(2, '0')
+  return `${date.getFullYear()}-${month}-${day}`
+}
+
+function sampleDepartureDate(value) {
+  if (!value) {
+    const tomorrow = new Date()
+    tomorrow.setDate(tomorrow.getDate() + 1)
+    return tomorrow
+  }
+  if (typeof value !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return null
+  const date = new Date(`${value}T12:00:00`)
+  return localDate(date) === value ? date : null
+}
+
+function createFlight(schedule, date, bookings) {
   const departure = new Date(date)
   departure.setHours(schedule.hour, 0, 0, 0)
   const arrival = new Date(departure.getTime() + schedule.duration * 60_000)
+  const departureTime = departure.toISOString()
+  const reservedSeats = bookings
+    .filter(booking => booking.status === 'confirmed' && booking.flightNumber === schedule.flightNumber && booking.departureTime === departureTime)
+    .reduce((total, booking) => total + booking.travelers, 0)
 
   return {
     _id: schedule.flightNumber,
@@ -67,10 +89,11 @@ function createFlight(schedule, date) {
     airline: schedule.airline,
     origin: airports[schedule.from],
     destination: airports[schedule.to],
-    departureTime: departure.toISOString(),
+    departureDate: localDate(departure),
+    departureTime,
     arrivalTime: arrival.toISOString(),
     price: schedule.price,
-    availableSeats: schedule.seats,
+    availableSeats: Math.max(0, schedule.seats - reservedSeats),
     status: 'scheduled',
     aircraft: schedule.aircraft,
     terminal: '1',
@@ -78,23 +101,28 @@ function createFlight(schedule, date) {
   }
 }
 
+export function findDemoFlight(flightNumber, departureDate, bookings = []) {
+  const schedule = schedules.find((flight) => flight.flightNumber === flightNumber)
+  const date = sampleDepartureDate(departureDate)
+  return schedule && date ? createFlight(schedule, date, bookings) : null
+}
+
 export const useFlightsStore = defineStore('flights', () => {
   const flights = ref([])
+  const demo = useDemoStore()
 
   function fetchFlights(params = {}) {
-    const date = params.departureDate ? new Date(`${params.departureDate}T12:00:00`) : new Date()
-    if (Number.isNaN(date.getTime())) {
+    const date = sampleDepartureDate(params.departureDate)
+    if (!date) {
       flights.value = []
       return
     }
-    if (!params.departureDate) date.setDate(date.getDate() + 1)
 
     const search = normalize(params.search || '')
     const seats = Number(params.minAvailableSeats || 1)
     flights.value = schedules
       .filter((flight) => matchesAirport(params.originCode, params.originQuery, airports[flight.from]))
       .filter((flight) => matchesAirport(params.destinationCode, params.destinationQuery, airports[flight.to]))
-      .filter((flight) => flight.seats >= seats)
       .filter((flight) => !params.airline || flight.airline === params.airline)
       .filter((flight) => {
         const origin = airports[flight.from]
@@ -102,7 +130,8 @@ export const useFlightsStore = defineStore('flights', () => {
         const searchText = [flight.flightNumber, flight.airline, origin.city, origin.code, destination.city, destination.code]
         return normalize(searchText.join(' ')).includes(search)
       })
-      .map((flight) => createFlight(flight, date))
+      .map((flight) => createFlight(flight, date, demo.bookings))
+      .filter((flight) => flight.availableSeats >= seats)
   }
 
   return { flights, fetchFlights, isLoading: false }

@@ -224,6 +224,17 @@
                     >
                       Review and book
                     </button>
+                    <RouterLink
+                      v-else
+                      :to="{
+                        name: 'demo-book',
+                        params: { flightNumber: flight.flightNumber },
+                        query: { date: flight.departureDate, cabinClass: selectedClass, travelers },
+                      }"
+                      class="mt-5 inline-flex w-full items-center justify-center rounded-2xl bg-sky-400 px-4 py-3 text-sm font-semibold text-slate-950 transition hover:bg-sky-300 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-300"
+                    >
+                      Review demo booking
+                    </RouterLink>
                   </div>
                 </div>
               </div>
